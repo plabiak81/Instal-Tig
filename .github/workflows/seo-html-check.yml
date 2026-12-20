@@ -1,0 +1,22 @@
+name: SEO HTML regression checks
+on:
+  push:
+    branches:
+      - seo/index-homepage-optimization
+    paths:
+      - 'rurociagi-technologiczne.html'
+      - 'tests/test_rurociagi_seo.py'
+      - '.github/workflows/seo-html-check.yml'
+  pull_request:
+    paths:
+      - 'rurociagi-technologiczne.html'
+      - 'tests/test_rurociagi_seo.py'
+      - '.github/workflows/seo-html-check.yml'
+  workflow_dispatch:
+jobs:
+  seo-html:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test HTML and SEO
+        run: python3 -m unittest discover -s tests -p 'test_rurociagi_seo.py' -v
