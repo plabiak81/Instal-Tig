@@ -1,5 +1,12 @@
 name: SEO HTML regression checks
 on:
+  push:
+    branches:
+      - seo/index-homepage-optimization
+    paths:
+      - 'rurociagi-technologiczne.html'
+      - 'tests/test_rurociagi_seo.py'
+      - '.github/workflows/seo-html-check.yml'
   pull_request:
     paths:
       - 'rurociagi-technologiczne.html'
