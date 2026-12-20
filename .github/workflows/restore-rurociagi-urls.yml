@@ -1,0 +1,44 @@
+name: Restore original rurociagi URLs
+on:
+  push:
+    branches: [seo/index-homepage-optimization]
+    paths: ['.github/workflows/restore-rurociagi-urls.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Restore original metadata and links, preserving SEO section
+        shell: python
+        run: |
+          import pathlib, re, subprocess
+          path = pathlib.Path('rurociagi-technologiczne.html')
+          current = path.read_text(encoding='utf-8')
+          original = subprocess.check_output(['git', 'show', 'origin/main:rurociagi-technologiczne.html']).decode('utf-8')
+          match = re.search(r'<section aria-labelledby="prefabrykacja-montaz">.*?</section>', current, flags=re.S)
+          if not match:
+              raise SystemExit('Missing SEO section; refusing overwrite')
+          anchor = '                <h2>Dlaczego stal nierdzewna w rurociągach technologicznych</h2>'
+          if original.count(anchor) != 1:
+              raise SystemExit('Unexpected original HTML structure')
+          section = '\n'.join('                ' + line.strip() for line in match.group().splitlines())
+          repaired = original.replace(anchor, section + '\n\n' + anchor)
+          if '<scrubbed-url-domain>' in repaired:
+              raise SystemExit('Unresolved URL placeholder')
+          if 'https://<scrubbed-url-domain>' not in repaired or 'https://<scrubbed-url-domain>/Instal-Tig/rurociagi-technologiczne.html' not in repaired:
+              raise SystemExit('Canonical or JSON-LD missing')
+          path.write_text(repaired, encoding='utf-8')
+      - name: Commit repaired page to PR branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add rurociagi-technologiczne.html
+          git diff --cached --quiet || (git commit -m 'fix(seo): restore original URLs and minimal HTML diff' && git push)
+      - name: Run SEO HTML tests
+        run: python3 -m unittest discover -s tests -p 'test_rurociagi_seo.py' -v
